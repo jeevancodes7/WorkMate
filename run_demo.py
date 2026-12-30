@@ -17,6 +17,7 @@ SHARED = {
     "PYTHONPATH": str(ROOT), "DEMO_MODE": "true", "MCP_SERVER_PORT": "8902",
     "USERSERVICE_URL": "http://127.0.0.1:8801", "AGENTSERVICE_URL": "http://127.0.0.1:8010",
     "MCPSERVER_URL": "http://127.0.0.1:8902/mcp", "CORS_ORIGINS": "http://localhost:5173",
+    "VITE_API_BASE_URL": "http://127.0.0.1:8800",
     # Only has to match between the services started here.
     "MCP_SERVICE_SECRET": secrets.token_hex(32),
 }
