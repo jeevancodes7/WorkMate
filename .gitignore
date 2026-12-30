@@ -1,0 +1,29 @@
+# Secrets
+.env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# UI
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+
+# Data and logs created while running
+*.db
+*.log
+demo-logs/
+
+# Local tools and private files
+.claude/
+.DS_Store
+wave_dev_schema.sql
+wave_dev_seed*.sql

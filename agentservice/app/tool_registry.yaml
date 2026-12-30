@@ -1,0 +1,259 @@
+# YAML Tool Registry -- configuration layer only.
+#
+# Answers exactly three questions per tool: which domain owns it, is it
+# enabled, and does it need the caller's identity/token to run. It does NOT
+# contain SQL, service logic, MCP implementation, authorization enforcement,
+# or LLM-facing schemas/descriptions -- those remain exactly where they
+# already live (repository/service/route/MCP layers, tool_calling_tools.py's
+# _authorize()/is_target_in_scope() calls, and each domain's agent.py
+# _TOOL_SCHEMAS respectively). This file only replaces the hand-duplicated
+# domain-to-tool-name/auth-required mappings that used to be independently
+# retyped in both each domain's agent.py and graph.py.
+#
+# Tools are grouped by domain (rather than one flat map with a `domain:`
+# field per tool) because tool names collide across domains on purpose --
+# get_current_date exists as its own independent implementation in each of
+# employee/leave/attendance's tool_calling_tools.py (per this codebase's
+# "no shared code between domain agents" convention), so a flat namespace
+# would not be able to represent that.
+#
+# requires_auth: whether the dispatcher must pass caller/token into this
+# tool's call (i.e. it goes through the real /authorize scope check).
+# get_current_date and calculate are the only tools that don't.
+tools:
+  employee_information:
+    get_employee_profile:
+      enabled: true
+      requires_auth: true
+      description: Retrieve a single employee's profile
+    search_employees:
+      enabled: true
+      requires_auth: true
+      description: Find employees matching name/department/designation/etc filters
+    get_reporting_hierarchy:
+      enabled: true
+      requires_auth: true
+      description: Who an employee reports to, and who reports to them
+    get_management_status:
+      enabled: true
+      requires_auth: true
+      description: Which of a given list of employees are themselves managers
+    get_direct_report_management_status:
+      enabled: true
+      requires_auth: true
+      description: Which of the caller's own direct reports are themselves managers
+    get_team_directory:
+      enabled: true
+      requires_auth: true
+      description: Full employee list for a manager's team or a department
+    count_employees:
+      enabled: true
+      requires_auth: true
+      description: Exact headcount matching manager/department/tenure filters
+    get_average_tenure:
+      enabled: true
+      requires_auth: true
+      description: Average and median tenure for one filtered group
+    get_department_average_tenure:
+      enabled: true
+      requires_auth: true
+      description: Average and median tenure for every department at once
+    get_tenure_distribution:
+      enabled: true
+      requires_auth: true
+      description: Headcount by tenure band (0-2/3-5/6-10/10+ years) for one scope
+    get_department_tenure_distribution:
+      enabled: true
+      requires_auth: true
+      description: Headcount by tenure band for every department at once
+    get_department_gender_distribution:
+      enabled: true
+      requires_auth: true
+      description: Gender headcounts for every department at once
+    list_departments:
+      enabled: true
+      requires_auth: true
+      description: Every distinct department name with its headcount
+    list_managers:
+      enabled: true
+      requires_auth: true
+      description: Every active employee company-wide who has at least one direct report
+    query_employees:
+      enabled: true
+      requires_auth: true
+      description: General-purpose employee query (filter/sort/group/aggregate on any attribute)
+    get_current_date:
+      enabled: true
+      requires_auth: false
+      description: Today's date
+    calculate:
+      enabled: true
+      requires_auth: false
+      description: Evaluate an arithmetic expression
+    analyze_hr_data:
+      enabled: true
+      requires_auth: true
+      description: Counts, averages, rankings, percentages and probabilities over HR records
+
+  leave:
+    get_leave_balance:
+      enabled: true
+      requires_auth: true
+      description: An employee's remaining leave balance by type
+    get_leave_history:
+      enabled: true
+      requires_auth: true
+      description: An employee's past leave requests
+    get_team_leave_calendar:
+      enabled: true
+      requires_auth: true
+      description: A manager's team leave calendar
+    get_department_leave_calendar:
+      enabled: true
+      requires_auth: true
+      description: Leave aggregated across a department, or the whole organization
+    # Disabled 2026-10-01, GreytHR field-trace audit: confirmed these three
+    # are unconditional not_available() stubs with zero GreytHR call, no
+    # confirmed live data source anywhere in this codebase -- get_leave_
+    # request_status's stub result was rewritten into a generic "no leave
+    # request found," indistinguishable from a real not-found. (A fourth,
+    # get_leave_types, was also disabled here for the same reason, then
+    # re-enabled the same day once it got a real implementation -- see
+    # below.) Disabled via this existing enabled-flag mechanism (same one
+    # already used for every other domain's exclusions) rather than
+    # deleted -- the underlying functions/schemas stay defined in agent.py/
+    # tool_calling_tools.py (same "define but exclude" pattern Attendance's
+    # own write tools already use), re-enable here the moment a confirmed
+    # live GreytHR path is found for any of them.
+    get_pending_team_leave_requests:
+      enabled: false
+      requires_auth: true
+      description: Leave requests awaiting a manager's approval -- STUB, no confirmed GreytHR path
+    # Re-enabled 2026-10-01: replaced with a real implementation that
+    # reuses get_leave_balance's own confirmed-live GreytHR call (see
+    # mcpservice's leave_query.get_leave_types) -- no longer a stub.
+    get_leave_types:
+      enabled: true
+      requires_auth: true
+      description: The leave types applicable to one employee for a given year
+    get_leave_calendar:
+      enabled: true
+      requires_auth: true
+      description: An employee's approved leave calendar
+    get_holiday_calendar:
+      enabled: false
+      requires_auth: true
+      description: The organization's holiday calendar -- STUB, no confirmed GreytHR path
+    get_leave_request_status:
+      enabled: false
+      requires_auth: true
+      description: The status of a specific leave request -- STUB, always a generic not-found, no confirmed GreytHR path
+    get_current_date:
+      enabled: true
+      requires_auth: false
+      description: Today's date
+    calculate:
+      enabled: true
+      requires_auth: false
+      description: Evaluate an arithmetic expression
+    analyze_hr_data:
+      enabled: true
+      requires_auth: true
+      description: Counts, averages, rankings, percentages and probabilities over HR records
+
+  attendance:
+    get_daily_attendance:
+      enabled: true
+      requires_auth: true
+      description: An employee's attendance for a single day
+    get_monthly_attendance:
+      enabled: true
+      requires_auth: true
+      description: An employee's attendance for a month
+    # Added 2026-10-01: backed by the confirmed-live GreytHR Insights
+    # endpoint (ATTENDANCE_INSIGHTS_PATH) -- see attendance_query.py's
+    # get_insights_summary. One call for a date-range/yearly summary,
+    # never a get_monthly_attendance loop.
+    get_attendance_summary:
+      enabled: true
+      requires_auth: true
+      description: Attendance summary/insights over a date range (status day counts, lateIn/earlyOut/exception/penalty counts, average work hours)
+    get_team_attendance:
+      enabled: true
+      requires_auth: true
+      description: A manager's team attendance
+    # Added 2026-10-09: team-level date-range/monthly/yearly attendance
+    # summary, backed by the confirmed bulk Muster endpoint over an
+    # arbitrary range -- see attendance_query.py's get_team_attendance_summary.
+    get_team_attendance_summary:
+      enabled: true
+      requires_auth: true
+      description: A manager's team attendance summary over a date range (status totals, average hours, shift distribution)
+    get_department_attendance_summary:
+      enabled: true
+      requires_auth: true
+      description: Attendance aggregated across a department, or the whole organization
+    get_attendance_status:
+      enabled: true
+      requires_auth: true
+      description: An employee's current attendance status
+    get_swipe_details:
+      enabled: true
+      requires_auth: true
+      description: An employee's raw swipe/punch records
+    get_attendance_history:
+      enabled: true
+      requires_auth: true
+      description: An employee's attendance history over a range
+    get_working_hours:
+      enabled: true
+      requires_auth: true
+      description: An employee's computed working hours
+    get_attendance_exceptions:
+      enabled: true
+      requires_auth: true
+      description: Attendance exceptions (late/missing punch/etc) for an employee
+    get_shift_details:
+      enabled: true
+      requires_auth: true
+      description: An employee's assigned shift
+    get_pending_team_regularization_requests:
+      enabled: true
+      requires_auth: true
+      description: Regularization requests awaiting a manager's approval
+    get_regularization_status:
+      enabled: true
+      requires_auth: true
+      description: The status of a specific regularization request
+    validate_regularization_request:
+      enabled: true
+      requires_auth: true
+      description: Validate a regularization request before submission
+    submit_regularization_request:
+      enabled: true
+      requires_auth: true
+      description: Submit a validated regularization request
+    withdraw_regularization_request:
+      enabled: true
+      requires_auth: true
+      description: Withdraw a submitted regularization request
+    approve_regularization_request:
+      enabled: true
+      requires_auth: true
+      description: Approve a direct report's regularization request
+    reject_regularization_request:
+      enabled: true
+      requires_auth: true
+      description: Reject a direct report's regularization request
+    get_current_date:
+      enabled: true
+      requires_auth: false
+      description: Today's date
+    calculate:
+      enabled: true
+      requires_auth: false
+      description: Evaluate an arithmetic expression
+    analyze_hr_data:
+      enabled: true
+      requires_auth: true
+      description: Counts, averages, rankings, percentages and probabilities over HR records

@@ -1,0 +1,42 @@
+# The whole demo in containers: docker compose up --build, then open http://localhost:5174
+# There is no login, so only this computer can reach it. See README.md.
+
+name: workmate
+
+x-demo: &demo
+  DEMO_MODE: "true"
+  USERSERVICE_URL: http://userservice:8000
+  MCPSERVER_URL: http://mcpservice:8000/mcp
+  AGENTSERVICE_URL: http://agentservice:8000
+  # Only has to match between these services, which nothing outside can reach.
+  MCP_SERVICE_SECRET: ${MCP_SERVICE_SECRET:-demo-only-secret}
+
+services:
+  userservice:
+    build: {context: ., args: {SERVICE: services/user_service}}
+    environment: *demo
+
+  mcpservice:
+    build: {context: ., args: {SERVICE: mcpservice}}
+    command: ["python", "-m", "app.mcp_server"]
+    environment: *demo
+    volumes: ["hr_data:/srv/mcpservice/data"]
+
+  agentservice:
+    build: {context: ., args: {SERVICE: agentservice}}
+    env_file: agentservice/.env  # the LLM provider and its key
+    environment: *demo
+    depends_on: [userservice, mcpservice]
+
+  gatewayservice:
+    build: {context: ., args: {SERVICE: gatewayservice}}
+    environment: *demo
+    depends_on: [agentservice]
+
+  uiservice:
+    build: uiservice
+    ports: ["127.0.0.1:5174:80"]
+    depends_on: [gatewayservice]
+
+volumes:
+  hr_data:

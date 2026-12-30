@@ -1,0 +1,48 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	input_guard(input_guard)
+	input_rejected_response(input_rejected_response)
+	supervisor(supervisor)
+	employee_information_agent(employee_information_agent)
+	leave_agent(leave_agent)
+	attendance_agent(attendance_agent)
+	meta_question_response(meta_question_response)
+	compose_response(compose_response)
+	regenerate_response(regenerate_response)
+	escalate_response(escalate_response)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> input_guard;
+	attendance_agent -.-> compose_response;
+	attendance_agent -.-> escalate_response;
+	attendance_agent -.-> regenerate_response;
+	employee_information_agent -.-> compose_response;
+	employee_information_agent -.-> escalate_response;
+	employee_information_agent -.-> regenerate_response;
+	input_guard -.-> input_rejected_response;
+	input_guard -.-> supervisor;
+	input_rejected_response -.-> compose_response;
+	input_rejected_response -.-> escalate_response;
+	input_rejected_response -.-> regenerate_response;
+	leave_agent -.-> compose_response;
+	leave_agent -.-> escalate_response;
+	leave_agent -.-> regenerate_response;
+	meta_question_response -.-> compose_response;
+	meta_question_response -.-> escalate_response;
+	meta_question_response -.-> regenerate_response;
+	regenerate_response -.-> compose_response;
+	regenerate_response -.-> escalate_response;
+	supervisor -. &nbsp;attendance&nbsp; .-> attendance_agent;
+	supervisor -. &nbsp;employee_information&nbsp; .-> employee_information_agent;
+	supervisor -. &nbsp;leave&nbsp; .-> leave_agent;
+	supervisor -. &nbsp;meta_question&nbsp; .-> meta_question_response;
+	compose_response --> __end__;
+	escalate_response --> __end__;
+	regenerate_response -.-> regenerate_response;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
